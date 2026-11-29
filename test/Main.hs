@@ -21,7 +21,7 @@ main = getDataDir >>= \dataDir -> defaultMain $ testGroup "Data.Rap"
   , putVerseTest, putStanzaTest
   , tillICollapseTest, wavTest dataDir
   , putVerseTooLongTest, infiniteVerseTest, putStanzaTooLongTest
-  , infStanzaTest -- , infStanzasTest
+  , infStanzaTest, infStanzasTest
   , badVerseID, infVerseID, badStanzaForm, infStanzaID, infStanzaTy
   ]
 
@@ -40,7 +40,7 @@ putStanzaTest = testCase "Put stanza" $
   fmap (BS.unpack . runPut) (putRap sampStanza) @?= Right (BS.unpack sampStanzaBS)
 
 sampStanza :: Rap
-sampStanza = Stanza "RIFF" "riff" [l33tVerse, krs1Verse]
+sampStanza = Stanza "RIFF" (4 + 32)"riff" [l33tVerse, krs1Verse]
 
 sampStanzaBS :: ByteString
 sampStanzaBS = mconcat ["RIFF"
@@ -67,7 +67,7 @@ stepIntoAWorld = "step into a world where theres no one left but the very best"
 
 tillICollapse :: Rap
 tillICollapse =
-  ( Stanza "RIFF" "mnem"
+  ( Stanza "RIFF" maxBound "mnem"
   [ Verse "lin1" "Til I collapse, I'm spillin' these raps long as you feel em"
   , Verse "lin2" "Til the day that I drop, you'll never say that I'm not killin em"
   , Verse "lin3" "Cause when I am not, then Ima stop pennin em"
@@ -107,15 +107,15 @@ infiniteVerseTest = testCase "infiniteVerse" $
 
 putStanzaTooLongTest :: TestTree
 putStanzaTooLongTest = testCase "stanzaTooLong" $ do
-  let stz = Stanza "LIST" "fooo"
+  let stz = Stanza "LIST" maxBound "fooo"
             [Verse "baar" $ BS.replicate (fromIntegral (maxBound :: Word32)) 0xFF]
   (void . putRap) stz @?= Left ("LIST: fooo: length > " ++ show (maxBound :: Word32))
 
 infStanzaTest :: TestTree
 infStanzaTest = testCase "infStanza" $ do
-  let stz = Stanza "LIST" "fooo" $ repeat $ Verse "baar" $ BS.replicate 4096 0xFF
+  let stz = Stanza "LIST" (maxBound - 1) "fooo" $ repeat $ Verse "baar" $ BS.replicate 4096 0xFF
   (void . putRap) stz @?= Left ("LIST: fooo: length > " ++ show (maxBound :: Word32))
-{-
+
 infStanzasTest :: TestTree
 infStanzasTest = testCase "infStanzas" $ do
   (void . putRap) infStanzas @?= Left ("riff length > " ++ show (maxBound :: Word32))
@@ -123,8 +123,8 @@ infStanzasTest = testCase "infStanzas" $ do
 infStanzas :: Rap
 infStanzas = go
   where
-    go = Stanza "LIST" "fooo" [go]
--}
+    go = Stanza "LIST" (maxBound - 1) "fooo" [Verse "junk" $ BS.replicate 4096 0xFF, go]
+
 badVerseID :: TestTree
 badVerseID = testCase "badVerseID" $ do
   (void . putRap) (Verse "foo" mempty) @?= Left "expecting 4 byte ID: \"foo\""
@@ -137,28 +137,28 @@ infVerseID = testCase "infVerseID" $
 badStanzaForm :: TestTree
 badStanzaForm = testCaseSteps "badStanzaForm" $ \step -> do
   step "lvl 1"
-  (void . putRap) (Stanza "foo" "baar" []) @?= Left "expecting 4 byte ID: \"foo\""
-  (void . putRap) (Stanza "foobar" "baar" []) @?= Left "expecting 4 byte ID: \"foob...\""
-  (void . putRap) (Stanza "fooo" "bar" []) @?= Left "expecting 4 byte type: \"bar\""
-  (void . putRap) (Stanza "fooo" "barbaz" []) @?= Left "expecting 4 byte type: \"barb...\""
+  (void . putRap) (Stanza "foo" 4 "baar" []) @?= Left "expecting 4 byte ID: \"foo\""
+  (void . putRap) (Stanza "foobar" 4 "baar" []) @?= Left "expecting 4 byte ID: \"foob...\""
+  (void . putRap) (Stanza "fooo" 4 "bar" []) @?= Left "expecting 4 byte type: \"bar\""
+  (void . putRap) (Stanza "fooo" 4 "barbaz" []) @?= Left "expecting 4 byte type: \"barb...\""
   step "lvl 2"
-  (void . putRap) (Stanza "fooo" "baar" [Stanza "zoo" "cafe" []])
+  (void . putRap) (Stanza "fooo" 16 "baar" [Stanza "zoo" 4 "cafe" []])
     @?= Left "expecting 4 byte ID: \"zoo\""
-  (void . putRap) (Stanza "fooo" "baar" [Stanza "zoozaa" "cafe" []])
+  (void . putRap) (Stanza "fooo" 16 "baar" [Stanza "zoozaa" 4 "cafe" []])
     @?= Left "expecting 4 byte ID: \"zooz...\""
-  (void . putRap) (Stanza "fooo" "baar" [Stanza "zooo" "cafebeef" []])
+  (void . putRap) (Stanza "fooo" 16 "baar" [Stanza "zooo" 4 "cafebeef" []])
     @?= Left "expecting 4 byte type: \"cafe...\""
-  (void . putRap) (Stanza "fooo" "baar" [Stanza "zooo" "caf" []])
+  (void . putRap) (Stanza "fooo" 16 "baar" [Stanza "zooo" 4 "caf" []])
     @?= Left "expecting 4 byte type: \"caf\""
 
 infStanzaID :: TestTree
 infStanzaID = testCase "infStanzaID" $ do
-  (void . putRap) (Stanza (repeat 'a') "baar" []) @?= Left "expecting 4 byte ID: \"aaaa...\""
-  (void . putRap) (Stanza "aaaa" "baar" [Stanza (repeat 'b') "foob" []])
+  (void . putRap) (Stanza (repeat 'a') 4 "baar" []) @?= Left "expecting 4 byte ID: \"aaaa...\""
+  (void . putRap) (Stanza "aaaa" 16 "baar" [Stanza (repeat 'b') 4 "foob" []])
     @?= Left "expecting 4 byte ID: \"bbbb...\""
 
 infStanzaTy :: TestTree
 infStanzaTy = testCase "infStanzaTy" $ do
-  (void . putRap) (Stanza "fooo" (repeat 'a') []) @?= Left "expecting 4 byte type: \"aaaa...\""
-  (void . putRap) (Stanza "fooo" "baar" [Stanza "zooo" (repeat 'b') []])
+  (void . putRap) (Stanza "fooo" 4 (repeat 'a') []) @?= Left "expecting 4 byte type: \"aaaa...\""
+  (void . putRap) (Stanza "fooo" 16 "baar" [Stanza "zooo" 4 (repeat 'b') []])
     @?= Left "expecting 4 byte type: \"bbbb...\""

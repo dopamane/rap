@@ -10,7 +10,7 @@ import Data.Function
 import Data.Functor
 import Data.Word
 
-data Rap = Verse String ByteString | Stanza String String [Rap]
+data Rap = Verse String ByteString | Stanza String Word32 String [Rap]
   deriving (Eq, Read, Show)
 
 getRap :: Get Rap
@@ -29,7 +29,7 @@ getElems ssz = go 0
 getElem :: String -> Word32 -> Get Rap
 getElem cid csz
   | cid == "RIFF" || cid == "LIST" =
-    Stanza cid <$> fmap BSC.unpack (getLazyByteString 4) <*> getElems (csz - 4)
+    Stanza cid csz <$> fmap BSC.unpack (getLazyByteString 4) <*> getElems (csz - 4)
   | otherwise = Verse cid <$> getLazyByteString (fromIntegral csz) <* getPad csz
 
 getHeader :: Get (String, Word32)
@@ -49,24 +49,12 @@ putRap r = case r of
       putWord32le csz
       putLazyByteString bs'
       when (odd csz) $ putWord8 0x00
-  Stanza cid cty rs -> do
+  Stanza cid csz cty rs -> do
     check4Byte "ID" cid >> check4Byte "type" cty
-    p <- putRaps cid cty rs
-    let n = 4 + (fromIntegral . BS.length) (runPut p)
-    checkLen cid cty n $> do
-      putLazyByteString $ BSC.pack cid
-      putWord32le $ fromIntegral n
-      putLazyByteString (BSC.pack cty) <> p
-
-putRaps :: String -> String -> [Rap] -> Either String Put
-putRaps cid cty = go 0
-  where
-    go _ [] = Right mempty
-    go n (r:rs) = do
-      p <- putRap r
-      let n' = n + (fromIntegral . BS.length) (runPut p)
-      checkLen cid cty n'
-      (p <>) <$> go n' rs
+    let p = mconcat
+          [ putLazyByteString $ BSC.pack cid, putWord32le csz
+          , putLazyByteString $ BSC.pack cty]
+    (mconcat . (p:)) <$> mapM putRap rs
 
 check4Byte :: String -> String -> Either String ()
 check4Byte _ [_,_,_,_] = Right ()
@@ -74,9 +62,3 @@ check4Byte lbl s = Left $ "expecting 4 byte " ++ lbl ++ ": " ++ show (x ++ sufx)
   where
     (x, y) = splitAt 4 s
     sufx   = if not (null y) then "..." else ""
-
-checkLen :: String -> String -> Integer -> Either String ()
-checkLen cid cty n
-  | n > fromIntegral (maxBound :: Word32) =
-    Left $ cid ++ ": " ++ cty ++ ": length > " ++ show (maxBound :: Word32)
-  | otherwise = Right ()
