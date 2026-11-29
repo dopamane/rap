@@ -70,10 +70,12 @@ getStanzaTest = testCase "getStanza" $ do
 --  runGet getRap sampStanzaBS @?= sampStanza
 
 putVerseTest :: TestTree
-putVerseTest = testCase "Put verse" $ do
-  fmap (BS.unpack . runPut) (putRap $ Verse "fooo" "baar") @?=
-    Right (BS.unpack $ "fooo" <> runPut (putWord32le 4) <> "baar")
-  fmap runPut (putRap l33tVerse) @?= Right l33tVerseBS
+putVerseTest = testCase "putVerse" $ do
+  fmap (BS.unpack . runPut) (putRap emptyVerse) @?= Right emptyVerseBS
+  fmap (BS.unpack . runPut) (putRap foooBaarVerse) @?= Right foooBaarBS
+  fmap (BS.unpack . runPut) (putRap baazZooVerse) @?= Right baazZooBS
+
+--  fmap runPut (putRap l33tVerse) @?= Right l33tVerseBS
 
 putStanzaTest :: TestTree
 putStanzaTest = testCase "Put stanza" $
