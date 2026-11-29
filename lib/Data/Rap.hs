@@ -45,7 +45,7 @@ putRap r = case r of
     unless (BS.null rest) $ Left $ cid ++ " byte length > " ++ show (maxBound :: Word32)
     check4Byte "ID" cid $> do
       putLazyByteString $ BSC.pack cid
-      let csz = fromIntegral $ BS.length bs'
+      let csz = fromIntegral $ BS.length $ BS.copy bs'
       putWord32le csz
       putLazyByteString bs'
       when (odd csz) $ putWord8 0x00
@@ -54,7 +54,7 @@ putRap r = case r of
     let p = mconcat
           [ putLazyByteString $ BSC.pack cid, putWord32le csz
           , putLazyByteString $ BSC.pack cty]
-    (mconcat . (p:)) <$> mapM putRap rs
+    mconcat . (p:) <$> mapM putRap rs
 
 check4Byte :: String -> String -> Either String ()
 check4Byte _ [_,_,_,_] = Right ()

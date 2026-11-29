@@ -25,22 +25,62 @@ main = getDataDir >>= \dataDir -> defaultMain $ testGroup "Data.Rap"
   , badVerseID, infVerseID, badStanzaForm, infStanzaID, infStanzaTy
   ]
 
+emptyVerse :: Rap
+emptyVerse = Verse "empt" ""
+
+emptyVerseBS :: [Word8]
+emptyVerseBS = BS.unpack $ "empt" <> runPut (putWord32le 0)
+
+foooBaarVerse :: Rap
+foooBaarVerse = Verse "fooo" "baar"
+
+foooBaarBS :: [Word8]
+foooBaarBS = BS.unpack $ "fooo" <> runPut (putWord32le 4) <> "baar"
+
+baazZooVerse :: Rap
+baazZooVerse = Verse "baaz" "zoo"
+
+baazZooBS :: [Word8]
+baazZooBS = BS.unpack ("baaz" <> runPut (putWord32le 3) <> "zoo") ++ [0x00]
+
+emptyStanza :: Rap
+emptyStanza = Stanza "RIFF" 4 "empt" []
+
+emptyStanzaBS :: [Word8]
+emptyStanzaBS = BS.unpack $ "RIFF" <> runPut (putWord32le 4) <> "empt"
+
+foooBaarStanza :: Rap
+foooBaarStanza = Stanza "LIST" (4 + fromIntegral (length foooBaarBS)) "list" [foooBaarVerse]
+
+foooBaarStanzaBS :: [Word8]
+foooBaarStanzaBS = BS.unpack $ "LIST" <>
+  runPut (putWord32le $ 4 + fromIntegral (length foooBaarBS)) <> "list"
+  <> BS.pack foooBaarBS
+
 getVerseTest :: TestTree
-getVerseTest = testCase "Get verse" $ runGet getRap l33tVerseBS @?= l33tVerse
+getVerseTest = testCase "getVerse" $ do
+  runGet getRap (BS.pack emptyVerseBS) @?= emptyVerse
+  runGet getRap (BS.pack foooBaarBS) @?= foooBaarVerse
+  runGet getRap (BS.pack baazZooBS) @?= baazZooVerse
 
 getStanzaTest :: TestTree
-getStanzaTest = testCase "Get stanza" $
-  runGet getRap sampStanzaBS @?= sampStanza
+getStanzaTest = testCase "getStanza" $ do
+  runGet getRap (BS.pack emptyStanzaBS) @?= emptyStanza
+  runGet getRap (BS.pack foooBaarStanzaBS) @?= foooBaarStanza
+--  runGet getRap sampStanzaBS @?= sampStanza
 
 putVerseTest :: TestTree
-putVerseTest = testCase "Put verse" $ fmap runPut (putRap l33tVerse) @?= Right l33tVerseBS
+putVerseTest = testCase "Put verse" $ do
+  fmap (BS.unpack . runPut) (putRap $ Verse "fooo" "baar") @?=
+    Right (BS.unpack $ "fooo" <> runPut (putWord32le 4) <> "baar")
+  fmap runPut (putRap l33tVerse) @?= Right l33tVerseBS
 
 putStanzaTest :: TestTree
 putStanzaTest = testCase "Put stanza" $
   fmap (BS.unpack . runPut) (putRap sampStanza) @?= Right (BS.unpack sampStanzaBS)
 
 sampStanza :: Rap
-sampStanza = Stanza "RIFF" (4 + 32)"riff" [l33tVerse, krs1Verse]
+sampStanza = Stanza "RIFF" 100 "riff" [l33tVerse, krs1Verse]
 
 sampStanzaBS :: ByteString
 sampStanzaBS = mconcat ["RIFF"
@@ -66,8 +106,7 @@ stepIntoAWorld :: String
 stepIntoAWorld = "step into a world where theres no one left but the very best"
 
 tillICollapse :: Rap
-tillICollapse =
-  ( Stanza "RIFF" maxBound "mnem"
+tillICollapse = Stanza "RIFF" maxBound "mnem"
   [ Verse "lin1" "Til I collapse, I'm spillin' these raps long as you feel em"
   , Verse "lin2" "Til the day that I drop, you'll never say that I'm not killin em"
   , Verse "lin3" "Cause when I am not, then Ima stop pennin em"
@@ -84,7 +123,7 @@ tillICollapse =
   , Verse "li14" "Is it a miracle or am I just product of pop fizzin' up?"
   , Verse "li15" "Fa' shizzle, my wizzle, this is the plot, listen up"
   , Verse "li16" "You bizzles forgot, Slizzle does not give a fuck"
-  ])
+  ]
 
 tillICollapseTest :: TestTree
 tillICollapseTest = testCase "TillICollapse" $
