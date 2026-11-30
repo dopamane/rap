@@ -10,9 +10,11 @@ import Data.Function
 import Data.Functor
 import Data.Word
 
+-- | riff expression language
 data Rap = Verse String ByteString | Stanza String Word32 String [Rap]
   deriving (Eq, Read, Show)
 
+-- | rap decoder
 getRap :: Get Rap
 getRap = uncurry getElem =<< getHeader
 
@@ -38,11 +40,13 @@ getHeader = (,) <$> fmap BSC.unpack (getLazyByteString 4) <*> getWord32le
 getPad :: Word32 -> Get ()
 getPad csz = when (odd csz) (void getWord8)
 
+-- | rap encoder. verse length is checked, stanza size is NOT checked.
+-- 4 byte ID and type lengths are checked.
 putRap :: Rap -> Either String Put
 putRap r = case r of
   Verse cid bs -> do
     let (bs', rest) = BS.splitAt (fromIntegral (maxBound :: Word32)) bs
-    unless (BS.null rest) $ Left $ cid ++ " byte length > " ++ show (maxBound :: Word32)
+    unless (BS.null rest) $ Left $ cid ++ ": length > " ++ show (maxBound :: Word32)
     check4Byte "ID" cid $> do
       putLazyByteString $ BSC.pack cid
       let csz = fromIntegral $ BS.length $ BS.copy bs'
