@@ -47,7 +47,7 @@ putRap r = case r of
     unless (BS.null rest) $ Left $ cid ++ ": length > " ++ show (maxBound :: Word32)
     check4Byte "ID" cid $> do
       putLazyByteString $ BSC.pack cid
-      let csz = fromIntegral $ BS.length $ BS.copy bs'
+      let csz = fromIntegral $ BS.length bs'
       putWord32le csz
       putLazyByteString bs'
       when (odd csz) $ putWord8 0x00
