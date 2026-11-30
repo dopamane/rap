@@ -39,7 +39,7 @@ getElem cid csz
 getHeader :: Get (String, Word32)
 getHeader = (,) <$> fmap BSC.unpack (getLazyByteString 4) <*> getWord32le
 
--- | rap encoder. verse length is checked, stanza size is NOT checked.
+-- | rap encoder. verse length is checked, stanza size is calculated and checked.
 -- 4 byte ID and type lengths are checked.
 putRap :: Rap -> Either String Put
 putRap r = case r of
