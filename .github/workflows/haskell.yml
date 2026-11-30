@@ -32,4 +32,5 @@ jobs:
       run: |
         cabal build
         cabal test
+        cabal bench
         cabal haddock

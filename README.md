@@ -8,4 +8,5 @@ Development
 cabal build
 cabal haddock
 cabal run test
+cabal run bench
 ```

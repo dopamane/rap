@@ -1,6 +1,6 @@
 cabal-version:      3.0
 name:               rap
-version:            0.1.0.0
+version:            0.2.0.0
 synopsis:           Resource Interchange File Format (RIFF)
 description:        RIFF expression language
 homepage:           https://github.com/dopamane/rap

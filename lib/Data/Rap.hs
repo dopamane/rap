@@ -1,3 +1,4 @@
+-- | Resource interchange file format
 module Data.Rap (Rap(..), getRap, putRap) where
 
 import Control.Monad
