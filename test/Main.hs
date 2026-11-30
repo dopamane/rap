@@ -19,7 +19,7 @@ main = getDataDir >>= \dataDir -> defaultMain $ testGroup "Data.Rap"
   [ getVerseTest, getStanzaTest
   , putVerseTest, putStanzaTest
   , tillICollapseTest, wavTest dataDir
-  , putVerseTooLongTest, infiniteVerseTest
+  , putVerseTooLongTest, putStanzaTooLongTest, infiniteVerseTest
   , badVerseID, infVerseID, badStanzaIDType, infStanzaID, infStanzaTy
   ]
 
@@ -63,6 +63,11 @@ putVerseTooLongTest :: TestTree
 putVerseTooLongTest = testCase "verseTooLong" $
   (void . putRap) (Verse "fooo" $ BS.replicate (fromIntegral (maxBound :: Word32) + 1) 0xFF)
     @?= Left "fooo: length > Word32"
+
+putStanzaTooLongTest :: TestTree
+putStanzaTooLongTest = testCase "stanzaTooLong" $
+  (void . putRap) (Stanza "RIFF" "long" [Verse "fooo" $ BS.replicate (fromIntegral (maxBound :: Word32)) 0xFF])
+    @?= Left "RIFF: long: length > Word32"
 
 infiniteVerseTest :: TestTree
 infiniteVerseTest = testCase "infiniteVerse" $
