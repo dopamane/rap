@@ -12,11 +12,9 @@ main = do
   BS.writeFile "bench.riff" bs
 
 riff :: Rap
-riff = Stanza "RIFF" totlLen "raff"
-  [ Stanza "LIST" infoLen "INFO"
+riff = Stanza "RIFF" "raff"
+  [ Stanza "LIST" "INFO"
     [Verse "fooo" "baar", Verse "baaz" "zooo"]
   , Verse "data" $ BS.replicate (fromIntegral dataLen) 0xFF]
   where
-    totlLen = 4 + (8 + infoLen) + (8 + dataLen)
-    infoLen = 4 + 12 + 12
     dataLen = (maxBound :: Word32) - 4095

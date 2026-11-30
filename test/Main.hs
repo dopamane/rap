@@ -62,12 +62,12 @@ wavTest dataDir = testCase "wav" $ do
 putVerseTooLongTest :: TestTree
 putVerseTooLongTest = testCase "verseTooLong" $
   (void . putRap) (Verse "fooo" $ BS.replicate (fromIntegral (maxBound :: Word32) + 1) 0xFF)
-    @?= Left ("fooo: length > " ++ show (maxBound :: Word32))
+    @?= Left "fooo: length > Word32"
 
 infiniteVerseTest :: TestTree
 infiniteVerseTest = testCase "infiniteVerse" $
   (void . putRap) (Verse "fooo" $ BS.repeat 0xFF)
-    @?= Left ("fooo: length > " ++ show (maxBound :: Word32))
+    @?= Left "fooo: length > Word32"
 
 badVerseID :: TestTree
 badVerseID = testCase "badVerseID" $ do
@@ -80,21 +80,21 @@ infVerseID = testCase "infVerseID" $
 
 badStanzaIDType :: TestTree
 badStanzaIDType = testCase "badStanzaIDType" $ do
-  (void . putRap) (Stanza "foo" 4 "baar" []) @?= Left "expecting 4 byte ID: \"foo\""
-  (void . putRap) (Stanza "foobar" 4 "baar" []) @?= Left "expecting 4 byte ID: \"foob...\""
-  (void . putRap) (Stanza "fooo" 4 "bar" []) @?= Left "expecting 4 byte type: \"bar\""
-  (void . putRap) (Stanza "fooo" 4 "barbaz" []) @?= Left "expecting 4 byte type: \"barb...\""
+  (void . putRap) (Stanza "foo" "baar" []) @?= Left "expecting 4 byte ID: \"foo\""
+  (void . putRap) (Stanza "foobar" "baar" []) @?= Left "expecting 4 byte ID: \"foob...\""
+  (void . putRap) (Stanza "fooo" "bar" []) @?= Left "expecting 4 byte type: \"bar\""
+  (void . putRap) (Stanza "fooo" "barbaz" []) @?= Left "expecting 4 byte type: \"barb...\""
 
 infStanzaID :: TestTree
 infStanzaID = testCase "infStanzaID" $ do
-  (void . putRap) (Stanza (repeat 'a') 4 "baar" []) @?= Left "expecting 4 byte ID: \"aaaa...\""
-  (void . putRap) (Stanza "aaaa" 16 "baar" [Stanza (repeat 'b') 4 "foob" []])
+  (void . putRap) (Stanza (repeat 'a') "baar" []) @?= Left "expecting 4 byte ID: \"aaaa...\""
+  (void . putRap) (Stanza "aaaa" "baar" [Stanza (repeat 'b') "foob" []])
     @?= Left "expecting 4 byte ID: \"bbbb...\""
 
 infStanzaTy :: TestTree
 infStanzaTy = testCase "infStanzaTy" $ do
-  (void . putRap) (Stanza "fooo" 4 (repeat 'a') []) @?= Left "expecting 4 byte type: \"aaaa...\""
-  (void . putRap) (Stanza "fooo" 16 "baar" [Stanza "zooo" 4 (repeat 'b') []])
+  (void . putRap) (Stanza "fooo" (repeat 'a') []) @?= Left "expecting 4 byte type: \"aaaa...\""
+  (void . putRap) (Stanza "fooo" "baar" [Stanza "zooo" (repeat 'b') []])
     @?= Left "expecting 4 byte type: \"bbbb...\""
 
 emptyVerse :: Rap
@@ -116,13 +116,13 @@ baazZooBS :: [Word8]
 baazZooBS = BS.unpack ("baaz" <> runPut (putWord32le 3) <> "zoo") ++ [0x00]
 
 emptyStanza :: Rap
-emptyStanza = Stanza "RIFF" 4 "empt" []
+emptyStanza = Stanza "RIFF" "empt" []
 
 emptyStanzaBS :: [Word8]
 emptyStanzaBS = BS.unpack $ "RIFF" <> runPut (putWord32le 4) <> "empt"
 
 foooBaarStanza :: Rap
-foooBaarStanza = Stanza "LIST" (4 + fromIntegral (length foooBaarBS)) "list" [foooBaarVerse]
+foooBaarStanza = Stanza "LIST" "list" [foooBaarVerse]
 
 foooBaarStanzaBS :: [Word8]
 foooBaarStanzaBS = BS.unpack $ "LIST" <>
@@ -146,7 +146,7 @@ krs1VerseBS :: [Word8]
 krs1VerseBS = BS.unpack $ "krs1" <> runPut (putWord32le stepIntoAWorldLen) <> stepIntoAWorld
 
 krs1Stanza :: Rap
-krs1Stanza = Stanza "RIFF" (4 + fromIntegral (length krs1VerseBS)) "krs1" [krs1Verse]
+krs1Stanza = Stanza "RIFF" "krs1" [krs1Verse]
 
 krs1StanzaBS :: [Word8]
 krs1StanzaBS = BS.unpack $ "RIFF" <>
@@ -154,7 +154,7 @@ krs1StanzaBS = BS.unpack $ "RIFF" <>
   <> BS.pack krs1VerseBS
 
 tillICollapse :: Rap
-tillICollapse = Stanza "RIFF" 918 "mnem"
+tillICollapse = Stanza "RIFF" "mnem"
   [ Verse "lin1" "Til I collapse, I'm spillin' these raps long as you feel em"
   , Verse "lin2" "Til the day that I drop, you'll never say that I'm not killin em"
   , Verse "lin3" "Cause when I am not, then Ima stop pennin em"
