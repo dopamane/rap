@@ -35,6 +35,7 @@ getStanzaTest = testCase "getStanza" $ do
   runGet getRap (BS.pack emptyStanzaBS) @?= emptyStanza
   runGet getRap (BS.pack foooBaarStanzaBS) @?= foooBaarStanza
   runGet getRap (BS.pack krs1StanzaBS) @?= krs1Stanza
+  runGetOrFail getRap (BS.pack overflowStanzaBS) @?= Left ("", 28, "LIST: ovfl: overflow")
 
 putVerseTest :: TestTree
 putVerseTest = testCase "putVerse" $ do
@@ -127,6 +128,10 @@ foooBaarStanzaBS :: [Word8]
 foooBaarStanzaBS = BS.unpack $ "LIST" <>
   runPut (putWord32le $ 4 + fromIntegral (length foooBaarBS)) <> "list"
   <> BS.pack foooBaarBS
+
+overflowStanzaBS :: [Word8]
+overflowStanzaBS = BS.unpack $ "LIST" <> runPut (putWord32le 16) <> "ovfl" <>
+  "fooo" <> runPut (putWord32le 8) <> "12345678"
 
 stepIntoAWorld :: ByteString
 stepIntoAWorld = "step into a world where theres no one left but the very best"

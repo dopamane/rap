@@ -6,7 +6,6 @@ import Data.Binary.Put
 import Data.ByteString.Lazy (ByteString)
 import qualified Data.ByteString.Lazy as BS
 import qualified Data.ByteString.Lazy.Char8 as BSC
-import Data.Function
 import Data.Functor
 import Data.Word
 
@@ -14,31 +13,30 @@ import Data.Word
 data Rap = Verse String ByteString | Stanza String Word32 String [Rap]
   deriving (Eq, Read, Show)
 
--- | rap decoder
+-- | rap decoder. checks stanza overflow.
 getRap :: Get Rap
 getRap = uncurry getElem =<< getHeader
 
-getElems :: Word32 -> Get [Rap]
-getElems ssz = go 0
+getElems :: String -> String -> Word32 -> Get [Rap]
+getElems cid cty ssz = go 0
   where
     go cnt
       | cnt == ssz = return []
-      | cnt >  ssz = fail "getElems: overflow"
+      | cnt >  ssz = fail $ cid ++ ": " ++ cty ++ ": overflow"
       | otherwise  = do
-        (cid, csz) <- getHeader
-        (:) <$> getElem cid csz <*> go (applyWhen (odd csz) (+ 1) $ cnt + 8 + csz)
+        (cid', csz) <- getHeader
+        (:) <$> getElem cid' csz <*> go (cnt + 8 + csz + if odd csz then 1 else 0)
 
 getElem :: String -> Word32 -> Get Rap
 getElem cid csz
-  | cid == "RIFF" || cid == "LIST" =
-    Stanza cid csz <$> fmap BSC.unpack (getLazyByteString 4) <*> getElems (csz - 4)
-  | otherwise = Verse cid <$> getLazyByteString (fromIntegral csz) <* getPad csz
+  | cid == "RIFF" || cid == "LIST" = do
+    cty <- BSC.unpack <$> getLazyByteString 4
+    Stanza cid csz cty <$> getElems cid cty (csz - 4)
+  | otherwise = Verse cid <$> getLazyByteString (fromIntegral csz) <*
+    when (odd csz) (void getWord8)
 
 getHeader :: Get (String, Word32)
 getHeader = (,) <$> fmap BSC.unpack (getLazyByteString 4) <*> getWord32le
-
-getPad :: Word32 -> Get ()
-getPad csz = when (odd csz) (void getWord8)
 
 -- | rap encoder. verse length is checked, stanza size is NOT checked.
 -- 4 byte ID and type lengths are checked.
